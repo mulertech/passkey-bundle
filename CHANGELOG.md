@@ -1,5 +1,15 @@
 # Release notes for passkey-bundle
 
+## v2.1.0 - 2026-11-29
+
+Fixes:
+
+- `WebauthnCredentialRepository::findAllForUserEntity()` passes `\SortDirection::Ascending` to `orderBy()`, which removes the doctrine/orm deprecation on string sort directions.
+
+Requirements:
+
+- doctrine/orm ^3.7 (first version accepting `\SortDirection`), with symfony/polyfill-php86 ^1.37 providing the enum before PHP 8.6.
+
 ## v2.0.2 - 2026-11-22
 
 ### Fixed
@@ -53,6 +63,7 @@ mulertech_passkey:
 
 
 
+
 ```
 ```yaml
 # config/packages/webauthn.yaml
@@ -62,6 +73,7 @@ webauthn:
             default:
                 options_path: '%app.passkey_register_options_path%'
                 result_path: '%app.passkey_register_path%'
+
 
 
 
