@@ -22,7 +22,7 @@ management page, and the JavaScript that drives the ceremonies.
 
 - PHP 8.4+
 - Symfony 6.4+, 7.x or 8.x
-- Doctrine ORM 3, DoctrineBundle 2.12+ or 3.x
+- Doctrine ORM 3.7+, DoctrineBundle 2.12+ or 3.x
 - `web-auth/webauthn-symfony-bundle` 5.3+
 
 ## Installation

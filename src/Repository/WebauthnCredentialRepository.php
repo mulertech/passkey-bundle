@@ -46,7 +46,7 @@ class WebauthnCredentialRepository extends ServiceEntityRepository implements Cr
         $credentials = $this->createQueryBuilder('c')
             ->where('c.userHandle = :userHandle')
             ->setParameter('userHandle', $publicKeyCredentialUserEntity->id)
-            ->orderBy('c.createdAt', 'ASC')
+            ->orderBy('c.createdAt', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

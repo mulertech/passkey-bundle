@@ -13,12 +13,13 @@
     "require": {
         "php": "^8.4",
         "doctrine/doctrine-bundle": "^2.12 || ^3.0",
-        "doctrine/orm": "^3.0",
+        "doctrine/orm": "^3.7",
         "symfony/config": "^6.4 || ^7.0 || ^8.0",
         "symfony/dependency-injection": "^6.4 || ^7.0 || ^8.0",
         "symfony/framework-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/http-foundation": "^6.4 || ^7.0 || ^8.0",
         "symfony/http-kernel": "^6.4 || ^7.0 || ^8.0",
+        "symfony/polyfill-php86": "^1.37",
         "symfony/security-http": "^6.4 || ^7.0 || ^8.0",
         "symfony/translation-contracts": "^3.0",
         "symfony/uid": "^6.4 || ^7.0 || ^8.0",
@@ -36,7 +37,7 @@
         "twig/twig": "^3.0"
     },
     "suggest": {
-        "mulertech/passkey-bundle": "Serves the ceremony asset under a nonce policy without an inline block"
+        "mulertech/csp-bundle": "Serves the ceremony asset under a nonce policy without an inline block"
     },
     "autoload": {
         "psr-4": {
