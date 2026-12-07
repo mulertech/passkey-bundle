@@ -1,5 +1,21 @@
 # Release notes for passkey-bundle
 
+## v2.1.1 - 2026-12-07
+
+### Security
+
+- `web-auth/webauthn-symfony-bundle` is now required at `^5.3.18`. Earlier versions are affected by two advisories published on 2026-12-04: a registration username check that ignores user providers and allows an account takeover (GHSA-27jj-799j-9253), and an `x5c` sent as a CBOR map that bypasses attestation chain validation (GHSA-3m9m-888v-4275). Composer can no longer resolve the bundle together with a vulnerable web-auth version.
+
+### Fixed
+
+- Every application using the bundle got a deprecation on `doctrine.orm.entity_managers.default.mappings.MulerTechPasskeyBundle.alias` when its container compiled. DoctrineBundle 3.4 deprecates entity namespace aliases and removes the option in 4.0, where the bundle would have broken the container. The mapping the bundle prepends no longer declares an alias.
+
+### Upgrading
+
+`composer update mulertech/passkey-bundle --with-dependencies` is enough, with no configuration change.
+
+The `MulerTechPasskey:WebauthnCredential` short notation no longer resolves. Use the class name, `MulerTech\PasskeyBundle\Entity\WebauthnCredential::class`, in DQL and `getRepository()` calls. No known application uses the short notation.
+
 ## v2.1.0 - 2026-11-29
 
 Fixes:
@@ -64,6 +80,7 @@ mulertech_passkey:
 
 
 
+
 ```
 ```yaml
 # config/packages/webauthn.yaml
@@ -73,6 +90,7 @@ webauthn:
             default:
                 options_path: '%app.passkey_register_options_path%'
                 result_path: '%app.passkey_register_path%'
+
 
 
 
