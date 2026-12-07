@@ -64,7 +64,6 @@ final class MulerTechPasskeyBundle extends AbstractBundle
                         'type' => 'attribute',
                         'dir' => \dirname(__DIR__).'/src/Entity',
                         'prefix' => 'MulerTech\PasskeyBundle\Entity',
-                        'alias' => 'MulerTechPasskey',
                         'is_bundle' => false,
                     ],
                 ],

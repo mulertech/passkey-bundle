@@ -148,6 +148,8 @@ final class MulerTechPasskeyBundleTest extends TestCase
             'MulerTech\PasskeyBundle\Entity',
             $doctrine[0]['orm']['mappings']['MulerTechPasskeyBundle']['prefix'],
         );
+        // DoctrineBundle deprecates entity namespace aliases and drops the option in 4.0.
+        self::assertArrayNotHasKey('alias', $doctrine[0]['orm']['mappings']['MulerTechPasskeyBundle']);
 
         $webauthn = $container->getExtensionConfig('webauthn');
         self::assertSame(WebauthnCredentialRepository::class, $webauthn[0]['credential_repository']);
