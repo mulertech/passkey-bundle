@@ -1,5 +1,37 @@
 # Release notes for passkey-bundle
 
+## v2.3.0 - 2026-12-30
+
+### Added
+
+- A "Sign out the other devices" button on the management page, for the applications that opt in. It ends the sessions and the "remember me" cookies of every other device, and the device in use stays signed in. Until then, deleting a key left the device that used it signed in.
+- `SessionGenerationInterface` and `SessionGenerationTrait`, to add to the user class. The trait brings the `session_generation` column and an `isEqualTo()` that also compares the identifier, the password and the roles, since Symfony skips its own comparisons on a user that has this method.
+- New route `mulertech_passkey_sign_out_other_devices` (`POST /sign-out-other-devices`), served by the routes file already imported. It answers `404` when the user class does not implement the interface.
+- The container refuses to compile when the user class implements the interface and the "remember me" cookies do not carry the session generation. The message gives the line to write. A `remember_me` with a custom `service` cannot be checked.
+
+### Fixed
+
+- On a slow network, a key could be deleted with no confirmation: the listener was in `passkey.js`, a module that runs after the buttons appear. It is now an inline script placed before the first form of the page.
+- An identifier too long for a PostgreSQL integer answered `500` on the delete and rename routes. It now answers `404`.
+
+### Changed
+
+- `passkey.js` no longer handles `data-passkey-confirm`. The script is in `@MulerTechPasskey/passkey/confirm.html.twig`, which the management page includes.
+- `twig/twig` is required at `^3.15`. `symfony/security-bundle` and `symfony/security-core` are declared as dependencies; `web-auth/webauthn-symfony-bundle` already required them.
+- The `sodium` extension is required. `web-auth` always loads the Ed25519 algorithms but only suggests the extension: without it, every sign-in answered `500`. Composer now refuses the installation instead.
+
+### Upgrading
+
+`composer update mulertech/passkey-bundle --with-dependencies` is enough, with no migration and no configuration change unless you opt in to the new button. Then:
+
+- Run `php bin/console assets:install` if your deployment does not already do it. With the previous `passkey.js`, the confirmation is asked twice.
+- Rebuild Tailwind if you opt in to the button, since it uses additional utility classes.
+- The inline script takes the nonce `csp_nonce('main')` from `mulertech/csp-bundle`, whose default policy allows it. With another source of nonces, or another handle, override `passkey/confirm.html.twig` as the README shows. Otherwise the browser blocks the script and deletions are no longer confirmed.
+- An application with its own key page, or using `data-passkey-confirm` elsewhere, includes `@MulerTechPasskey/passkey/confirm.html.twig` before its first form.
+- Check that PHP has the `sodium` extension wherever `composer install` runs, build image included. The official PHP images ship it.
+
+To offer the button, follow "Signing out the other devices" in the README: the interface and its trait, `signature_properties: [password, sessionGeneration]`, and a migration. Changing `signature_properties` invalidates the "remember me" cookies already issued, so everyone signs in once more after that deployment.
+
 ## v2.2.0 - 2026-12-30
 
 ### Added
@@ -110,6 +142,7 @@ mulertech_passkey:
 
 
 
+
 ```
 ```yaml
 # config/packages/webauthn.yaml
@@ -119,6 +152,7 @@ webauthn:
             default:
                 options_path: '%app.passkey_register_options_path%'
                 result_path: '%app.passkey_register_path%'
+
 
 
 
