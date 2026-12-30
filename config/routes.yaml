@@ -18,3 +18,10 @@ mulertech_passkey_delete:
     methods: [POST]
     requirements:
         id: '\d+'
+
+mulertech_passkey_rename:
+    path: /{id}/rename
+    controller: MulerTech\PasskeyBundle\Controller\PasskeyController::rename
+    methods: [POST]
+    requirements:
+        id: '\d+'

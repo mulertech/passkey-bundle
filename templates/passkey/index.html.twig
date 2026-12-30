@@ -19,19 +19,34 @@
     {% else %}
         <ul class="space-y-2">
             {% for credential in credentials %}
-                <li class="flex items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 shadow-sm">
-                    <span class="min-w-0">
-                        <span class="block truncate font-medium">{{ credential.label }}</span>
-                        <time datetime="{{ credential.createdAt|date('c') }}" class="text-xs text-slate-500">
-                            {{ credential.createdAt|date('d/m/Y') }}
-                        </time>
-                    </span>
-                    <form method="post" action="{{ path('mulertech_passkey_delete', {id: credential.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('delete-passkey' ~ credential.id) }}">
-                        <button type="submit" class="text-sm font-medium text-red-700 hover:underline">
-                            {{ 'passkey.delete'|trans({}, 'MulerTechPasskeyBundle') }}
-                        </button>
-                    </form>
+                <li class="rounded-lg bg-white px-4 py-3 shadow-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="min-w-0">
+                            <span class="block truncate font-medium">{{ credential.label }}</span>
+                            <time datetime="{{ credential.createdAt|date('c') }}" class="text-xs text-slate-500">
+                                {{ credential.createdAt|date('d/m/Y') }}
+                            </time>
+                        </span>
+                        <form method="post" action="{{ path('mulertech_passkey_delete', {id: credential.id}) }}"
+                              data-passkey-confirm="{{ 'passkey.delete_confirm'|trans({'%label%': credential.label}, 'MulerTechPasskeyBundle') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete-passkey' ~ credential.id) }}">
+                            <button type="submit" class="text-sm font-medium text-red-700 hover:underline">
+                                {{ 'passkey.delete'|trans({}, 'MulerTechPasskeyBundle') }}
+                            </button>
+                        </form>
+                    </div>
+                    <details class="mt-2">
+                        <summary class="cursor-pointer text-sm text-slate-600">{{ 'passkey.rename'|trans({}, 'MulerTechPasskeyBundle') }}</summary>
+                        <form method="post" action="{{ path('mulertech_passkey_rename', {id: credential.id}) }}" class="mt-2 flex gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('rename-passkey' ~ credential.id) }}">
+                            <input type="text" name="label" value="{{ credential.label }}" maxlength="100" required
+                                   aria-label="{{ 'passkey.label'|trans({}, 'MulerTechPasskeyBundle') }}"
+                                   class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-800">
+                            <button type="submit" class="rounded-lg border border-slate-800 px-3 py-2 text-sm font-medium text-slate-800">
+                                {{ 'passkey.save'|trans({}, 'MulerTechPasskeyBundle') }}
+                            </button>
+                        </form>
+                    </details>
                 </li>
             {% endfor %}
         </ul>
@@ -43,6 +58,10 @@
          data-passkey-register-url="{{ register_url }}"
          data-passkey-error-message="{{ 'passkey.error'|trans({}, 'MulerTechPasskeyBundle') }}"
          data-passkey-already-registered-message="{{ 'passkey.already_registered'|trans({}, 'MulerTechPasskeyBundle') }}">
+        <label for="passkey_label" class="mb-1 block text-sm font-medium">{{ 'passkey.label'|trans({}, 'MulerTechPasskeyBundle') }}</label>
+        <input type="text" id="passkey_label" data-passkey-label maxlength="100" autocomplete="off"
+               placeholder="{{ 'passkey.label_placeholder'|trans({}, 'MulerTechPasskeyBundle') }}"
+               class="mb-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-800">
         <button type="button" data-passkey-action="register"
                 class="w-full rounded-lg border border-slate-800 px-4 py-2.5 text-base font-medium text-slate-800 transition hover:bg-slate-100">
             {{ 'passkey.register'|trans({}, 'MulerTechPasskeyBundle') }}

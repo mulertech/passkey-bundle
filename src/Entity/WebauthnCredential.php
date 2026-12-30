@@ -19,12 +19,14 @@ use Webauthn\CredentialRecord;
 #[ORM\Table(name: 'webauthn_credential')]
 class WebauthnCredential extends CredentialRecord
 {
+    private const int LABEL_LENGTH = 100;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: self::LABEL_LENGTH)]
     private string $label = 'Passkey';
 
     #[ORM\Column]
@@ -42,7 +44,7 @@ class WebauthnCredential extends CredentialRecord
 
     public function setLabel(string $label): void
     {
-        $this->label = $label;
+        $this->label = mb_substr(trim($label), 0, self::LABEL_LENGTH);
     }
 
     public function getCreatedAt(): \DateTimeImmutable
@@ -70,7 +72,7 @@ class WebauthnCredential extends CredentialRecord
             $record->backupStatus,
             $record->uvInitialized,
         );
-        $credential->label = $label;
+        $credential->setLabel($label);
         $credential->createdAt = new \DateTimeImmutable();
 
         return $credential;

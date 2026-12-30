@@ -52,20 +52,62 @@ final class PasskeyController extends AbstractController
         WebauthnCredential $credential,
         #[CurrentUser] PasskeyUserInterface $user,
     ): Response {
-        // Two conditions, never one: the token proves intent, the handle proves ownership.
-        // Without the second, any signed-in user would delete someone else's key by guessing
-        // an id.
-        if ($this->isCsrfTokenValid('delete-passkey'.$credential->getId(), (string) $request->request->get('_token'))
-            && $credential->userHandle === $user->getWebauthnUserHandle()
-        ) {
+        if ($this->accepts($request, 'delete-passkey', $credential, $user)) {
             $this->credentials->remove($credential);
-            // Le message est traduit ici, et non laissé sous forme de clé : l'application affiche
-            // ses notifications comme elle l'entend, souvent sans `|trans` et jamais avec le
-            // domaine de ce bundle. Une clé brute finirait telle quelle sous les yeux de
-            // l'utilisateur.
-            $this->addFlash('success', $this->translator->trans('passkey.flash.deleted', [], 'MulerTechPasskeyBundle'));
+            $this->flash('success', 'passkey.flash.deleted');
         }
 
         return $this->redirectToRoute('mulertech_passkey_index');
+    }
+
+    public function rename(
+        Request $request,
+        WebauthnCredential $credential,
+        #[CurrentUser] PasskeyUserInterface $user,
+    ): Response {
+        if ($this->accepts($request, 'rename-passkey', $credential, $user)) {
+            $label = trim($request->request->getString('label'));
+
+            if ('' === $label) {
+                $this->flash('error', 'passkey.flash.label_required');
+            } else {
+                $this->credentials->rename($credential, $label);
+                $this->flash('success', 'passkey.flash.renamed');
+            }
+        }
+
+        return $this->redirectToRoute('mulertech_passkey_index');
+    }
+
+    /**
+     * Two conditions, never one: the token proves intent, the handle proves ownership. Without the
+     * second, any signed-in user would reach someone else's key by guessing an id.
+     */
+    private function accepts(
+        Request $request,
+        string $intention,
+        WebauthnCredential $credential,
+        PasskeyUserInterface $user,
+    ): bool {
+        if ($credential->userHandle !== $user->getWebauthnUserHandle()) {
+            throw $this->createNotFoundException('This passkey does not belong to the current user.');
+        }
+
+        if ($this->isCsrfTokenValid($intention.$credential->getId(), $request->request->getString('_token'))) {
+            return true;
+        }
+
+        $this->flash('error', 'passkey.flash.expired');
+
+        return false;
+    }
+
+    /**
+     * Translated here rather than left as a key: an application displays its messages as it sees
+     * fit, often without `|trans` and never with the domain of this bundle.
+     */
+    private function flash(string $type, string $key): void
+    {
+        $this->addFlash($type, $this->translator->trans($key, [], 'MulerTechPasskeyBundle'));
     }
 }

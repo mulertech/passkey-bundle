@@ -3,7 +3,15 @@ passkey:
     empty: No passkey registered yet.
     register: Add a passkey
     delete: Delete
+    delete_confirm: 'Delete the passkey “%label%”? It will no longer sign anyone in.'
+    label: Name of the device
+    label_placeholder: 'Phone, laptop…'
+    rename: Rename
+    save: Save
     error: The passkey could not be used.
     already_registered: This key is already registered on your account.
     flash:
         deleted: Passkey deleted.
+        renamed: Passkey renamed.
+        label_required: Type a name for the passkey.
+        expired: The page has expired, nothing was changed. Please try again.

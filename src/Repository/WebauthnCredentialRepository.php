@@ -7,6 +7,7 @@ namespace MulerTech\PasskeyBundle\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use MulerTech\PasskeyBundle\Entity\WebauthnCredential;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Webauthn\Bundle\Repository\CanSaveCredentialRecord;
 use Webauthn\Bundle\Repository\CredentialRecordRepositoryInterface;
 use Webauthn\CredentialRecord;
@@ -17,7 +18,7 @@ use Webauthn\PublicKeyCredentialUserEntity;
  */
 class WebauthnCredentialRepository extends ServiceEntityRepository implements CredentialRecordRepositoryInterface, CanSaveCredentialRecord
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly ?RequestStack $requests = null)
     {
         parent::__construct($registry, WebauthnCredential::class);
     }
@@ -56,10 +57,16 @@ class WebauthnCredentialRepository extends ServiceEntityRepository implements Cr
     public function saveCredentialRecord(CredentialRecord $credentialRecord): void
     {
         if (!$credentialRecord instanceof WebauthnCredential) {
-            $credentialRecord = WebauthnCredential::fromRecord($credentialRecord, 'Passkey');
+            $credentialRecord = WebauthnCredential::fromRecord($credentialRecord, $this->requestedLabel());
         }
 
         $this->getEntityManager()->persist($credentialRecord);
+        $this->getEntityManager()->flush();
+    }
+
+    public function rename(WebauthnCredential $credential, string $label): void
+    {
+        $credential->setLabel($label);
         $this->getEntityManager()->flush();
     }
 
@@ -67,5 +74,16 @@ class WebauthnCredentialRepository extends ServiceEntityRepository implements Cr
     {
         $this->getEntityManager()->remove($credential);
         $this->getEntityManager()->flush();
+    }
+
+    /**
+     * The ceremony belongs to web-auth, which hands over the record alone: the name typed by the
+     * user travels in the query string of the registration request.
+     */
+    private function requestedLabel(): string
+    {
+        $label = trim($this->requests?->getCurrentRequest()?->query->getString('label') ?? '');
+
+        return '' !== $label ? $label : 'Passkey';
     }
 }
