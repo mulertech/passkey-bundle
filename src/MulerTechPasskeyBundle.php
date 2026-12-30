@@ -111,7 +111,7 @@ final class MulerTechPasskeyBundle extends AbstractBundle
         // reste introuvable dès que Doctrine en a besoin lui-même, par exemple pour résoudre une
         // entité passée en paramètre de route.
         $services->set(WebauthnCredentialRepository::class)
-            ->args([new Reference('doctrine')])
+            ->args([new Reference('doctrine'), new Reference('request_stack')])
             ->tag('doctrine.repository_service')
             ->public();
         $services->alias('mulertech_passkey.credential_repository', WebauthnCredentialRepository::class);

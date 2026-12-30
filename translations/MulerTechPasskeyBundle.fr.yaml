@@ -3,7 +3,15 @@ passkey:
     empty: Aucune clé d'accès enregistrée.
     register: Ajouter une clé d'accès
     delete: Supprimer
+    delete_confirm: "Supprimer la clé d'accès « %label% » ? Elle ne permettra plus de se connecter."
+    label: Nom de l'appareil
+    label_placeholder: 'Téléphone, ordinateur…'
+    rename: Renommer
+    save: Enregistrer
     error: La clé d'accès n'a pas pu être utilisée.
     already_registered: Cette clé est déjà enregistrée sur votre compte.
     flash:
         deleted: Clé d'accès supprimée.
+        renamed: Clé d'accès renommée.
+        label_required: Donnez un nom à la clé d'accès.
+        expired: La page a expiré, rien n'a été modifié. Recommencez.

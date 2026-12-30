@@ -247,21 +247,30 @@ the flag travels in the query string, which is what the asset does when the box 
 
 ### Management page
 
-`mulertech_passkey_index` renders the list and the "add a passkey" button. To place it inside your
+`mulertech_passkey_index` renders the list and the "add a passkey" button. Each key carries the
+name typed when it was added, and can be renamed: two devices are otherwise told apart by their date
+alone. To place it inside your
 site, override the layout alone:
 
 ```twig
 {# templates/bundles/MulerTechPasskeyBundle/passkey/layout.html.twig #}
 {% extends 'base.html.twig' %}
 {% block body %}
-    {% for message in app.flashes('success') %}<div>{{ message }}</div>{% endfor %}
+    {% for messages in app.flashes(['success', 'error']) %}
+        {% for message in messages %}<div>{{ message }}</div>{% endfor %}
+    {% endfor %}
     {% block passkey_content %}{% endblock %}
 {% endblock %}
 ```
 
-Deleting a key adds a flash message. Render it where this layout puts it, unless your base template
-already does: otherwise the message waits for the next page that renders one, and the deletion looks
-like it did nothing.
+Renaming or deleting a key adds a `success` message, and a refusal (expired page, empty name) an
+`error` one. Render both where this layout puts them, unless your base template already does:
+otherwise the message waits for the next page that renders one, and the action looks like it did
+nothing.
+
+Deleting a key does not sign out the device that used it: a session or a "remember me" cookie lives
+on without the key. Ending those belongs to the application, for instance with a counter on the user
+named in `signature_properties`.
 
 ### Under a nonce-based CSP
 

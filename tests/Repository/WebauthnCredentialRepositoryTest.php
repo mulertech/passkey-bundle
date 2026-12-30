@@ -19,6 +19,8 @@ use Doctrine\Persistence\ManagerRegistry;
 use MulerTech\PasskeyBundle\Entity\WebauthnCredential;
 use MulerTech\PasskeyBundle\Repository\WebauthnCredentialRepository;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 use Webauthn\Bundle\Doctrine\Type as DbalType;
 use Webauthn\CredentialRecord;
@@ -34,6 +36,7 @@ final class WebauthnCredentialRepositoryTest extends TestCase
 {
     private EntityManagerInterface $entityManager;
     private WebauthnCredentialRepository $repository;
+    private RequestStack $requests;
 
     protected function setUp(): void
     {
@@ -45,7 +48,7 @@ final class WebauthnCredentialRepositoryTest extends TestCase
         $registry = $this->createStub(ManagerRegistry::class);
         $registry->method('getManagerForClass')->willReturn($this->entityManager);
 
-        $this->repository = new WebauthnCredentialRepository($registry);
+        $this->repository = new WebauthnCredentialRepository($registry, $this->requests = new RequestStack());
     }
 
     /**
@@ -114,6 +117,42 @@ final class WebauthnCredentialRepositoryTest extends TestCase
 
         self::assertInstanceOf(WebauthnCredential::class, $found);
         self::assertSame('Passkey', $found->getLabel());
+    }
+
+    public function testNamesANewKeyAsTheRegistrationRequestAsks(): void
+    {
+        $this->requests->push(new Request(['label' => ' Ada’s phone ']));
+        $this->repository->saveCredentialRecord($this->record('id-1', 'handle-1'));
+
+        self::assertSame('Ada’s phone', $this->labelOf('id-1'));
+    }
+
+    public function testKeepsTheDefaultNameWhenTheRequestedOneIsBlank(): void
+    {
+        $this->requests->push(new Request(['label' => '  ']));
+        $this->repository->saveCredentialRecord($this->record('id-1', 'handle-1'));
+
+        self::assertSame('Passkey', $this->labelOf('id-1'));
+    }
+
+    public function testRenamesACredential(): void
+    {
+        $this->save('id-1', 'handle-1', 'Passkey');
+        $credential = $this->repository->findOneByCredentialId('id-1');
+        self::assertInstanceOf(WebauthnCredential::class, $credential);
+
+        $this->repository->rename($credential, 'Phone');
+
+        self::assertSame('Phone', $this->labelOf('id-1'));
+    }
+
+    private function labelOf(string $id): string
+    {
+        $this->entityManager->clear();
+        $credential = $this->repository->findOneByCredentialId($id);
+        self::assertInstanceOf(WebauthnCredential::class, $credential);
+
+        return $credential->getLabel();
     }
 
     public function testSavesAnEntityAsItIs(): void

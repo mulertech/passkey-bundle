@@ -9,6 +9,7 @@ use MulerTech\PasskeyBundle\Entity\WebauthnCredential;
 use MulerTech\PasskeyBundle\Repository\WebauthnCredentialRepository;
 use Webauthn\Bundle\Repository\PublicKeyCredentialUserEntityRepositoryInterface;
 use MulerTech\PasskeyBundle\Tests\Fixture\PasskeyUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -83,7 +85,7 @@ final class PasskeyControllerTest extends TestCase
         $controller = $this->controller(
             $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
             $credentials,
-            $this->servicesForDelete(tokenIsValid: true),
+            $this->servicesForAction(tokenIsValid: true),
         );
 
         $response = $controller->delete($this->request(), $this->credential('handle-1'), $this->user('handle-1'));
@@ -99,10 +101,12 @@ final class PasskeyControllerTest extends TestCase
         $controller = $this->controller(
             $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
             $credentials,
-            $this->servicesForDelete(tokenIsValid: false),
+            $services = $this->servicesForAction(tokenIsValid: false),
         );
 
         $controller->delete($this->request(), $this->credential('handle-1'), $this->user('handle-1'));
+
+        self::assertSame(['error' => ['passkey.flash.expired']], $this->flashes($services));
     }
 
     /**
@@ -117,10 +121,87 @@ final class PasskeyControllerTest extends TestCase
         $controller = $this->controller(
             $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
             $credentials,
-            $this->servicesForDelete(tokenIsValid: true),
+            $this->servicesForAction(tokenIsValid: true),
         );
 
+        $this->expectException(NotFoundHttpException::class);
         $controller->delete($this->request(), $this->credential('handle-of-someone-else'), $this->user('handle-1'));
+    }
+
+    public function testRenamesTheKeyOfItsOwner(): void
+    {
+        $credential = $this->credential('handle-1');
+        $credentials = $this->createMock(WebauthnCredentialRepository::class);
+        $credentials->expects(self::once())->method('rename')->with($credential, 'Phone');
+
+        $controller = $this->controller(
+            $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
+            $credentials,
+            $services = $this->servicesForAction(tokenIsValid: true),
+        );
+
+        $response = $controller->rename($this->request(' Phone '), $credential, $this->user('handle-1'));
+
+        self::assertSame('/passkeys', $response->headers->get('Location'));
+        self::assertSame(['success' => ['passkey.flash.renamed']], $this->flashes($services));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string}>
+     */
+    public static function refusedRenames(): iterable
+    {
+        yield 'expired token' => ['Phone', false, 'passkey.flash.expired'];
+        yield 'empty name' => ['  ', true, 'passkey.flash.label_required'];
+    }
+
+    #[DataProvider('refusedRenames')]
+    public function testRefusesToRenameAndSaysWhy(string $label, bool $tokenIsValid, string $message): void
+    {
+        $credentials = $this->createMock(WebauthnCredentialRepository::class);
+        $credentials->expects(self::never())->method('rename');
+
+        $controller = $this->controller(
+            $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
+            $credentials,
+            $services = $this->servicesForAction($tokenIsValid),
+        );
+        $controller->rename($this->request($label), $this->credential('handle-1'), $this->user('handle-1'));
+
+        self::assertSame(['error' => [$message]], $this->flashes($services));
+    }
+
+    public function testRefusesToRenameAKeyBelongingToSomeoneElse(): void
+    {
+        $credentials = $this->createMock(WebauthnCredentialRepository::class);
+        $credentials->expects(self::never())->method('rename');
+
+        $controller = $this->controller(
+            $this->createStub(PublicKeyCredentialUserEntityRepositoryInterface::class),
+            $credentials,
+            $this->servicesForAction(tokenIsValid: true),
+        );
+
+        $this->expectException(NotFoundHttpException::class);
+        $controller->rename($this->request('Mine'), $this->credential('handle-of-someone-else'), $this->user('handle-1'));
+    }
+
+    /**
+     * @param array<string, object> $services
+     *
+     * @return array<string, list<string>>
+     */
+    private function flashes(array $services): array
+    {
+        $stack = $services['request_stack'];
+        self::assertInstanceOf(RequestStack::class, $stack);
+        $session = $stack->getSession();
+        self::assertInstanceOf(Session::class, $session);
+
+        /** @var array<string, list<string>> $flashes */
+        $flashes = $session->getFlashBag()->all();
+
+        return $flashes;
     }
 
     /**
@@ -132,7 +213,7 @@ final class PasskeyControllerTest extends TestCase
         array $services,
     ): PasskeyController {
         $translator = $this->createStub(TranslatorInterface::class);
-        $translator->method('trans')->willReturn('Passkey deleted.');
+        $translator->method('trans')->willReturnArgument(0);
 
         $controller = new PasskeyController(
             $userEntities,
@@ -155,7 +236,7 @@ final class PasskeyControllerTest extends TestCase
     /**
      * @return array<string, object>
      */
-    private function servicesForDelete(bool $tokenIsValid): array
+    private function servicesForAction(bool $tokenIsValid): array
     {
         $tokens = $this->createStub(CsrfTokenManagerInterface::class);
         $tokens->method('isTokenValid')->willReturn($tokenIsValid);
@@ -175,9 +256,9 @@ final class PasskeyControllerTest extends TestCase
         ];
     }
 
-    private function request(): Request
+    private function request(string $label = ''): Request
     {
-        return new Request(request: ['_token' => 'a-token']);
+        return new Request(request: ['_token' => 'a-token', 'label' => $label]);
     }
 
     private function user(?string $handle): PasskeyUser

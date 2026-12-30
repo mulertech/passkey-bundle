@@ -14,6 +14,7 @@ import {
  *        data-passkey-error-message="…"
  *        data-passkey-already-registered-message="…">
  *       <button data-passkey-action="login">…</button>   (login page)
+ *       <input data-passkey-label>                       (management page, optional)
  *       <button data-passkey-action="register">…</button> (management page)
  *       <p data-passkey-status hidden></p>
  *   </div>
@@ -55,6 +56,16 @@ function withRememberMe(cfg, url) {
     const checkbox = document.querySelector(cfg.rememberMeSelector);
 
     return checkbox?.checked ? `${url}?_remember_me=1` : url;
+}
+
+/*
+ * The registration endpoint reads the ceremony alone in its body: the name typed for the key
+ * travels in the query string, where the credential repository picks it up.
+ */
+function withLabel(container, url) {
+    const label = container.querySelector('[data-passkey-label]')?.value.trim();
+
+    return label ? `${url}?label=${encodeURIComponent(label)}` : url;
 }
 
 async function postJson(url, payload) {
@@ -139,7 +150,7 @@ async function register(container) {
     await run(container, async () => {
         const optionsJSON = await postJson(cfg.registerOptionsUrl, {});
         const attResp = await startRegistration({ optionsJSON });
-        await postJson(cfg.registerUrl, attResp);
+        await postJson(withLabel(container, cfg.registerUrl), attResp);
         window.location.reload();
     });
 }
@@ -177,6 +188,15 @@ document.addEventListener('click', (event) => {
         register(container);
     } else if ('login' === button.dataset.passkeyAction) {
         login(container);
+    }
+});
+
+// Asks before a form that cannot be undone, such as the deletion of a key.
+document.addEventListener('submit', (event) => {
+    const message = event.target.dataset?.passkeyConfirm;
+
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
     }
 });
 

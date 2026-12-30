@@ -42,6 +42,19 @@ final class WebauthnCredentialTest extends TestCase
     }
 
     /**
+     * The column takes 100 characters: a longer name would fail once the browser has already
+     * created the key.
+     */
+    public function testALabelIsCutToWhatTheColumnTakes(): void
+    {
+        $credential = WebauthnCredential::fromRecord($this->record(), str_repeat('é', 120));
+        self::assertSame(str_repeat('é', 100), $credential->getLabel());
+
+        $credential->setLabel(' '.str_repeat('a', 120));
+        self::assertSame(str_repeat('a', 100), $credential->getLabel());
+    }
+
+    /**
      * The identifier belongs to the database: an entity that has never been persisted has none.
      */
     public function testHasNoIdentifierBeforeItIsPersisted(): void
