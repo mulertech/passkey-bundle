@@ -1,5 +1,33 @@
 # Release notes for passkey-bundle
 
+## v2.2.0 - 2026-12-30
+
+### Added
+
+- A passkey carries a name. It is typed when the key is added and can be changed from the management page. Every key was previously called "Passkey", so two devices could only be told apart by their date. A name left blank still gives "Passkey", and a name is cut to 100 characters.
+- New route `mulertech_passkey_rename` (`POST /{id}/rename`), served by the routes file already imported.
+- Deleting a key asks for confirmation first. Any form carrying `data-passkey-confirm="…"` gets the same behaviour from the asset.
+- An optional `data-passkey-label` input inside the `data-passkey` container names the key at registration, for applications with their own page.
+
+### Fixed
+
+- Deleting a key from an expired page did nothing and said nothing. It now adds an `error` flash message.
+
+### Changed
+
+- Trying to delete a key that belongs to another user answers `404` instead of redirecting silently. Such a deletion was already refused.
+
+### Upgrading
+
+`composer update mulertech/passkey-bundle` is enough, with no migration and no configuration change. Then:
+
+- Run `php bin/console assets:install` if your deployment does not already do it: the page needs the new `passkey.js`.
+- Rebuild Tailwind, since the page uses additional utility classes.
+- Render the `error` flash messages next to the `success` ones, in your base template or in your override of `passkey/layout.html.twig`. Otherwise a refusal shows up later, on the next page that renders them.
+- An application overriding `passkey/index.html.twig` keeps its own page: naming, renaming and the confirmation have to be added there.
+
+Deleting a key does not sign out the device that used it: its session or "remember me" cookie lives on without the key. The README explains how an application can end those.
+
 ## v2.1.1 - 2026-12-07
 
 ### Security
@@ -81,6 +109,7 @@ mulertech_passkey:
 
 
 
+
 ```
 ```yaml
 # config/packages/webauthn.yaml
@@ -90,6 +119,7 @@ webauthn:
             default:
                 options_path: '%app.passkey_register_options_path%'
                 result_path: '%app.passkey_register_path%'
+
 
 
 
