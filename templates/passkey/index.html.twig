@@ -10,6 +10,7 @@
 {% extends '@MulerTechPasskey/passkey/layout.html.twig' %}
 
 {% block passkey_content %}
+    {{ include('@MulerTechPasskey/passkey/confirm.html.twig') }}
     <h1 class="mb-4 text-lg font-semibold">{{ 'passkey.title'|trans({}, 'MulerTechPasskeyBundle') }}</h1>
 
     {% if credentials is empty %}
@@ -68,4 +69,15 @@
         </button>
         <p data-passkey-status hidden class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"></p>
     </div>
+
+    {% if can_sign_out_other_devices %}
+        <form method="post" action="{{ path('mulertech_passkey_sign_out_other_devices') }}" class="mt-8 border-t border-slate-200 pt-6">
+            <input type="hidden" name="_token" value="{{ csrf_token('sign-out-other-devices') }}">
+            <p class="mb-3 text-sm text-slate-500">{{ 'passkey.sign_out_other_devices_hint'|trans({}, 'MulerTechPasskeyBundle') }}</p>
+            <button type="submit"
+                    class="w-full rounded-lg border border-red-700 px-4 py-2.5 text-base font-medium text-red-700 transition hover:bg-red-50">
+                {{ 'passkey.sign_out_other_devices'|trans({}, 'MulerTechPasskeyBundle') }}
+            </button>
+        </form>
+    {% endif %}
 {% endblock %}

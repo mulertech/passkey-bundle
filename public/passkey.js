@@ -191,15 +191,6 @@ document.addEventListener('click', (event) => {
     }
 });
 
-// Asks before a form that cannot be undone, such as the deletion of a key.
-document.addEventListener('submit', (event) => {
-    const message = event.target.dataset?.passkeyConfirm;
-
-    if (message && !window.confirm(message)) {
-        event.preventDefault();
-    }
-});
-
 // Hide passkey affordances on browsers without WebAuthn support.
 function hideUnsupported() {
     if (browserSupportsWebAuthn()) {

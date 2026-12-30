@@ -20,9 +20,12 @@
         "symfony/http-foundation": "^6.4 || ^7.0 || ^8.0",
         "symfony/http-kernel": "^6.4 || ^7.0 || ^8.0",
         "symfony/polyfill-php86": "^1.37",
+        "symfony/security-bundle": "^6.4 || ^7.0 || ^8.0",
+        "symfony/security-core": "^6.4 || ^7.0 || ^8.0",
         "symfony/security-http": "^6.4 || ^7.0 || ^8.0",
         "symfony/translation-contracts": "^3.0",
         "symfony/uid": "^6.4 || ^7.0 || ^8.0",
+        "twig/twig": "^3.15",
         "web-auth/webauthn-symfony-bundle": "^5.3.18"
     },
     "require-dev": {
@@ -33,11 +36,15 @@
         "phpstan/phpstan-doctrine": "^2.0",
         "phpunit/phpunit": "^12.0",
         "roave/security-advisories": "dev-latest",
+        "symfony/browser-kit": "^6.4 || ^7.0 || ^8.0",
+        "symfony/css-selector": "^6.4 || ^7.0 || ^8.0",
         "symfony/routing": "^6.4 || ^7.0 || ^8.0",
-        "twig/twig": "^3.0"
+        "symfony/translation": "^6.4 || ^7.0 || ^8.0",
+        "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
+        "symfony/yaml": "^6.4 || ^7.0 || ^8.0"
     },
     "suggest": {
-        "mulertech/csp-bundle": "Serves the ceremony asset under a nonce policy without an inline block"
+        "mulertech/csp-bundle": "Gives the confirmation script of the key page its nonce under a nonce policy"
     },
     "autoload": {
         "psr-4": {

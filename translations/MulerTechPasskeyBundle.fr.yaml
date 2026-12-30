@@ -10,8 +10,11 @@ passkey:
     save: Enregistrer
     error: La clé d'accès n'a pas pu être utilisée.
     already_registered: Cette clé est déjà enregistrée sur votre compte.
+    sign_out_other_devices: Déconnecter les autres appareils
+    sign_out_other_devices_hint: "Supprimer une clé ne déconnecte pas l'appareil qui l'utilisait. En cas de perte ou de doute, déconnectez tous les autres appareils : celui-ci reste connecté."
     flash:
         deleted: Clé d'accès supprimée.
         renamed: Clé d'accès renommée.
         label_required: Donnez un nom à la clé d'accès.
         expired: La page a expiré, rien n'a été modifié. Recommencez.
+        other_devices_signed_out: Les autres appareils sont déconnectés.

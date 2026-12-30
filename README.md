@@ -268,14 +268,105 @@ Renaming or deleting a key adds a `success` message, and a refusal (expired page
 otherwise the message waits for the next page that renders one, and the action looks like it did
 nothing.
 
-Deleting a key does not sign out the device that used it: a session or a "remember me" cookie lives
-on without the key. Ending those belongs to the application, for instance with a counter on the user
-named in `signature_properties`.
+A page of your own replacing this one includes the confirmation script before its first form, and
+carries `data-passkey-confirm` on the forms that need it:
+
+```twig
+{{ include('@MulerTechPasskey/passkey/confirm.html.twig') }}
+<form method="post" action="…" data-passkey-confirm="Delete this passkey?">
+```
+
+### Signing out the other devices
+
+Deleting a key takes an access away, but does not sign out the device that used it: its session and
+its "remember me" cookie live on without the key. The bundle offers a "Sign out the other devices"
+button on the management page to the applications that opt in. The device in use stays signed in.
+
+It is a button, not an effect of the deletion: a session does not know which key opened it, so
+deleting an old key would sign out every other device.
+
+1. Add the interface and its trait to the user:
+
+    ```php
+    use MulerTech\PasskeyBundle\Security\SessionGenerationInterface;
+    use MulerTech\PasskeyBundle\Security\SessionGenerationTrait;
+
+    class User implements PasskeyUserInterface, SessionGenerationInterface
+    {
+        use WebauthnUserHandleTrait;
+        use SessionGenerationTrait;
+    ```
+
+    The trait brings the `session_generation` column and `isEqualTo()`, which Symfony calls
+    **instead of** its own comparisons: the trait therefore compares the identifier, the password
+    and the roles as well. A user class with its own `isEqualTo()` has to compare
+    `getSessionGeneration()` in it.
+
+2. Sign the "remember me" cookies with the generation:
+
+    ```yaml
+    # config/packages/security.yaml
+    security:
+        firewalls:
+            main:
+                remember_me:
+                    signature_properties: [password, sessionGeneration]
+    ```
+
+    A user without a password writes `[sessionGeneration]`. While the line is missing, the container
+    refuses to compile and gives it: the cookies would otherwise survive the button. With
+    `token_provider`, it takes effect from Symfony 8.2 on. A `remember_me` with a custom `service`
+    is out of reach of this check: that service has to refuse the cookies of a past generation.
+
+3. Generate the migration, and give the column a value for the existing users:
+
+    ```php
+    $this->addSql('ALTER TABLE "user" ADD session_generation INT DEFAULT 0 NOT NULL');
+    $this->addSql('ALTER TABLE "user" ALTER COLUMN session_generation DROP DEFAULT');
+    ```
+
+Changing `signature_properties` invalidates the "remember me" cookies already issued: at the
+deployment, everyone signs in once more.
+
+The route `mulertech_passkey_sign_out_other_devices` comes with the routes imported in step 4 of the
+installation. An application with its own key page adds the button itself:
+
+```twig
+<form method="post" action="{{ path('mulertech_passkey_sign_out_other_devices') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('sign-out-other-devices') }}">
+    <button type="submit">Sign out the other devices</button>
+</form>
+```
+
+`endEverySession()` also serves elsewhere, for instance when a password is changed from the command
+line: call it on the user, then flush. Every "remember me" cookie ends with the sessions. When the
+signed-in user makes the call, only their current session goes on.
 
 ### Under a nonce-based CSP
 
 The asset is a module served from `'self'`, so `script-src 'self'` covers it. It writes no inline
 style and installs no inline handler.
+
+The management page carries one inline script, which asks before a key is deleted: a module arrives
+after the buttons, and on a slow network the form would leave with no question asked. With
+`mulertech/csp-bundle` it takes the nonce `csp_nonce('main')`, so the policy has to allow
+`nonce(main)`. With another source of nonces, or another handle, override the script, otherwise the
+browser blocks it and the deletion is no longer confirmed:
+
+```twig
+{# templates/bundles/MulerTechPasskeyBundle/passkey/confirm.html.twig #}
+<script nonce="{{ your_nonce() }}">
+    if (!window.mulertechPasskeyConfirm) {
+        window.mulertechPasskeyConfirm = true;
+        document.addEventListener('submit', function (event) {
+            const message = event.target.dataset.passkeyConfirm;
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    }
+</script>
+```
 
 ## Testing
 

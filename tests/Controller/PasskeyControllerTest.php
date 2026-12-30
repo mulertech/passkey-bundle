@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MulerTech\PasskeyBundle\Tests\Controller;
 
+use Doctrine\ORM\EntityManagerInterface;
 use MulerTech\PasskeyBundle\Controller\PasskeyController;
 use MulerTech\PasskeyBundle\Entity\WebauthnCredential;
 use MulerTech\PasskeyBundle\Repository\WebauthnCredentialRepository;
@@ -12,6 +13,8 @@ use MulerTech\PasskeyBundle\Tests\Fixture\PasskeyUser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use MulerTech\PasskeyBundle\Security\OtherDevices;
+use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -47,6 +50,7 @@ final class PasskeyControllerTest extends TestCase
                 'credentials' => [$credential],
                 'register_options_url' => '/passkey/register/options',
                 'register_url' => '/passkey/register',
+                'can_sign_out_other_devices' => false,
             ])
             ->willReturn('<html></html>');
 
@@ -218,6 +222,7 @@ final class PasskeyControllerTest extends TestCase
         $controller = new PasskeyController(
             $userEntities,
             $credentials,
+            new OtherDevices($this->createStub(EntityManagerInterface::class), $this->createStub(FirewallMap::class), null, []),
             $translator,
             '@MulerTechPasskey/passkey/index.html.twig',
             '/passkey/register/options',

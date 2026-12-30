@@ -11,3 +11,5 @@ parameters:
         # package. Analysed or not, it is the application that has to compile against it.
         - message: '#Trait MulerTech\\PasskeyBundle\\Security\\WebauthnUserHandleTrait is used zero times and is not analysed\.#'
           path: src/Security/WebauthnUserHandleTrait.php
+        - message: '#Trait MulerTech\\PasskeyBundle\\Security\\SessionGenerationTrait is used zero times and is not analysed\.#'
+          path: src/Security/SessionGenerationTrait.php

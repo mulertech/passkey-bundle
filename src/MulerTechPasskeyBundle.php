@@ -5,17 +5,28 @@ declare(strict_types=1);
 namespace MulerTech\PasskeyBundle;
 
 use MulerTech\PasskeyBundle\Controller\PasskeyController;
+use MulerTech\PasskeyBundle\DependencyInjection\Compiler\RememberMePass;
 use MulerTech\PasskeyBundle\Repository\WebauthnCredentialRepository;
 use MulerTech\PasskeyBundle\Repository\WebauthnUserEntityRepository;
+use MulerTech\PasskeyBundle\Security\OtherDevices;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Security\Http\RememberMe\RememberMeHandlerInterface;
 
 final class MulerTechPasskeyBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'mulertech_passkey';
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        $container->addCompilerPass(new RememberMePass());
+    }
 
     public function configure(DefinitionConfigurator $definition): void
     {
@@ -125,6 +136,15 @@ final class MulerTechPasskeyBundle extends AbstractBundle
         $services->alias(WebauthnUserEntityRepository::class, 'mulertech_passkey.user_entity_repository')
             ->public();
 
+        $services->set('mulertech_passkey.other_devices', OtherDevices::class)
+            ->args([
+                '$entityManager' => new Reference('doctrine.orm.entity_manager'),
+                '$firewallMap' => new Reference('security.firewall.map'),
+                // Absent when no firewall has a "remember me".
+                '$rememberMe' => new Reference(RememberMeHandlerInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                '$rememberMeCookies' => [],
+            ]);
+
         // Le contrôleur étend AbstractController, qui souscrit à des services par
         // ServiceSubscriberInterface. Lui passer le conteneur entier ne suffit pas : ses
         // dépendances y sont privées, et `render()` refuse de s'exécuter faute de trouver Twig.
@@ -136,6 +156,7 @@ final class MulerTechPasskeyBundle extends AbstractBundle
             ->args([
                 '$userEntities' => new Reference('mulertech_passkey.user_entity_repository'),
                 '$credentials' => new Reference('mulertech_passkey.credential_repository'),
+                '$otherDevices' => new Reference('mulertech_passkey.other_devices'),
                 '$translator' => new Reference('translator'),
                 '$template' => $template,
                 '$registerOptionsUrl' => $registerOptionsUrl,

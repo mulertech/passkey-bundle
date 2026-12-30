@@ -6,7 +6,9 @@ namespace MulerTech\PasskeyBundle\Controller;
 
 use MulerTech\PasskeyBundle\Entity\WebauthnCredential;
 use MulerTech\PasskeyBundle\Repository\WebauthnCredentialRepository;
+use MulerTech\PasskeyBundle\Security\OtherDevices;
 use MulerTech\PasskeyBundle\Security\PasskeyUserInterface;
+use MulerTech\PasskeyBundle\Security\SessionGenerationInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Webauthn\Bundle\Repository\PublicKeyCredentialUserEntityRepositoryInterface;
 
 /**
- * A user's passkeys: list them, delete one.
+ * A user's passkeys: list them, rename or delete one, and sign out the other devices.
  *
  * The four ceremony endpoints are not here: `web-auth/webauthn-symfony-bundle` serves them
  * itself, and their paths are declared in the application's own configuration.
@@ -27,6 +29,7 @@ final class PasskeyController extends AbstractController
     public function __construct(
         private readonly PublicKeyCredentialUserEntityRepositoryInterface $userEntities,
         private readonly WebauthnCredentialRepository $credentials,
+        private readonly OtherDevices $otherDevices,
         private readonly TranslatorInterface $translator,
         private readonly string $template,
         private readonly string $registerOptionsUrl,
@@ -44,6 +47,7 @@ final class PasskeyController extends AbstractController
             // them: a wrong one answers 404 at the click, long after this page was rendered.
             'register_options_url' => $this->registerOptionsUrl,
             'register_url' => $this->registerUrl,
+            'can_sign_out_other_devices' => $user instanceof SessionGenerationInterface,
         ]);
     }
 
@@ -79,6 +83,20 @@ final class PasskeyController extends AbstractController
         return $this->redirectToRoute('mulertech_passkey_index');
     }
 
+    public function signOutOtherDevices(Request $request, #[CurrentUser] PasskeyUserInterface $user): Response
+    {
+        if (!$user instanceof SessionGenerationInterface) {
+            throw $this->createNotFoundException(\sprintf('"%s" does not implement %s.', $user::class, SessionGenerationInterface::class));
+        }
+
+        if ($this->hasValidToken($request, 'sign-out-other-devices')) {
+            $this->otherDevices->signOut($user, $request);
+            $this->flash('success', 'passkey.flash.other_devices_signed_out');
+        }
+
+        return $this->redirectToRoute('mulertech_passkey_index');
+    }
+
     /**
      * Two conditions, never one: the token proves intent, the handle proves ownership. Without the
      * second, any signed-in user would reach someone else's key by guessing an id.
@@ -93,7 +111,12 @@ final class PasskeyController extends AbstractController
             throw $this->createNotFoundException('This passkey does not belong to the current user.');
         }
 
-        if ($this->isCsrfTokenValid($intention.$credential->getId(), $request->request->getString('_token'))) {
+        return $this->hasValidToken($request, $intention.$credential->getId());
+    }
+
+    private function hasValidToken(Request $request, string $id): bool
+    {
+        if ($this->isCsrfTokenValid($id, $request->request->getString('_token'))) {
             return true;
         }
 

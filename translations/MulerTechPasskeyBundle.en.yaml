@@ -10,8 +10,11 @@ passkey:
     save: Save
     error: The passkey could not be used.
     already_registered: This key is already registered on your account.
+    sign_out_other_devices: Sign out the other devices
+    sign_out_other_devices_hint: "Deleting a passkey does not sign out the device that used it. If a device is lost or in doubt, sign out all the others: this one stays signed in."
     flash:
         deleted: Passkey deleted.
         renamed: Passkey renamed.
         label_required: Type a name for the passkey.
         expired: The page has expired, nothing was changed. Please try again.
+        other_devices_signed_out: The other devices are signed out.

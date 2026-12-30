@@ -17,11 +17,16 @@ mulertech_passkey_delete:
     controller: MulerTech\PasskeyBundle\Controller\PasskeyController::delete
     methods: [POST]
     requirements:
-        id: '\d+'
+        id: !php/const MulerTech\PasskeyBundle\Routing\RouteId::PATTERN
 
 mulertech_passkey_rename:
     path: /{id}/rename
     controller: MulerTech\PasskeyBundle\Controller\PasskeyController::rename
     methods: [POST]
     requirements:
-        id: '\d+'
+        id: !php/const MulerTech\PasskeyBundle\Routing\RouteId::PATTERN
+
+mulertech_passkey_sign_out_other_devices:
+    path: /sign-out-other-devices
+    controller: MulerTech\PasskeyBundle\Controller\PasskeyController::signOutOtherDevices
+    methods: [POST]

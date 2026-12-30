@@ -1,0 +1,22 @@
+{#
+    Asks before a form carrying `data-passkey-confirm` is sent. In the page rather than in the
+    module, and before the forms: a module runs once the page is parsed and its imports fetched,
+    and a form sent earlier would leave with no question asked.
+
+    The nonce is the one of mulertech/csp-bundle. A site producing its own overrides this file in
+    templates/bundles/MulerTechPasskeyBundle/passkey/confirm.html.twig.
+
+    The flag keeps a single listener when a library replaces the body between two pages: the
+    document stays, and the script runs again.
+#}
+<script{% guard function csp_nonce %} nonce="{{ csp_nonce('main') }}"{% endguard %}>
+    if (!window.mulertechPasskeyConfirm) {
+        window.mulertechPasskeyConfirm = true;
+        document.addEventListener('submit', function (event) {
+            const message = event.target.dataset.passkeyConfirm;
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    }
+</script>
