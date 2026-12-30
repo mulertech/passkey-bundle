@@ -12,6 +12,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-sodium": "*",
         "doctrine/doctrine-bundle": "^2.12 || ^3.0",
         "doctrine/orm": "^3.7",
         "symfony/config": "^6.4 || ^7.0 || ^8.0",

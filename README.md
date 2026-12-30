@@ -20,7 +20,8 @@ management page, and the JavaScript that drives the ceremonies.
 
 ## Requirements
 
-- PHP 8.4+
+- PHP 8.4+ with the `sodium` extension: `web-auth` always loads the Ed25519 algorithms, and without it
+  every sign-in answers `500`
 - Symfony 6.4+, 7.x or 8.x
 - Doctrine ORM 3.7+, DoctrineBundle 2.12+ or 3.x
 - `web-auth/webauthn-symfony-bundle` 5.3+
