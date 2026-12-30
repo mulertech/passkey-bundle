@@ -11,6 +11,7 @@ use MulerTech\PasskeyBundle\Security\PasskeyUserInterface;
 use MulerTech\PasskeyBundle\Tests\Fixture\App\TestKernel;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Uid\Uuid;
 use Webauthn\CredentialRecord;
 use Webauthn\TrustPath\EmptyTrustPath;
@@ -85,6 +86,30 @@ abstract class ApplicationTestCase extends TestCase
             '_username' => 'ada@example.com',
             '_password' => 'secret',
         ] + ($remember ? ['_remember_me' => 'on'] : []));
-        self::assertTrue($browser->getResponse()->isRedirect('http://localhost/'), 'signed in');
+        self::assertTrue($browser->getResponse()->isRedirect('http://localhost/'), $this->refusal($browser));
+    }
+
+    /**
+     * A refused sign-in and a crash both miss the redirect: the message tells them apart.
+     */
+    private function refusal(KernelBrowser $browser): string
+    {
+        $response = $browser->getResponse();
+        $request = $browser->getRequest();
+        $error = $request->hasSession() ? $request->getSession()->get(SecurityRequestAttributes::AUTHENTICATION_ERROR) : null;
+
+        $causes = [];
+        for ($cause = $error; $cause instanceof \Throwable; $cause = $cause->getPrevious()) {
+            $causes[] = $cause::class.': '.$cause->getMessage();
+        }
+
+        return \sprintf(
+            "Not signed in.\nStatus: %d\nLocation: %s\nException: %s (%s)\nSign-in error: %s",
+            $response->getStatusCode(),
+            $response->headers->get('Location') ?? 'none',
+            rawurldecode($response->headers->get('X-Debug-Exception') ?? 'none'),
+            rawurldecode($response->headers->get('X-Debug-Exception-File') ?? 'no file'),
+            [] === $causes ? 'none' : implode(' <- ', $causes),
+        );
     }
 }
