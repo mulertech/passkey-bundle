@@ -1,5 +1,18 @@
 # Release notes for passkey-bundle
 
+## v2.3.1 - 2026-12-30
+
+### Fixed
+
+- On a dark site, the name of a key and the text of the fields were almost invisible on the management page. Texts and borders now take the colour of the site, and coloured elements carry their own background, so the page is readable on a light site as on a dark one.
+
+### Upgrading
+
+`composer update mulertech/passkey-bundle` is enough, with no migration and no configuration change. Then:
+
+- Rebuild Tailwind, since the page uses different utility classes.
+- Remove the rules your stylesheet may carry to correct this page in dark mode.
+
 ## v2.3.0 - 2026-12-30
 
 ### Added
@@ -143,6 +156,7 @@ mulertech_passkey:
 
 
 
+
 ```
 ```yaml
 # config/packages/webauthn.yaml
@@ -152,6 +166,7 @@ webauthn:
             default:
                 options_path: '%app.passkey_register_options_path%'
                 result_path: '%app.passkey_register_path%'
+
 
 
 
